@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultraspeaking AI Trainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+        body { font-family: 'Roboto', sans-serif; transition: background-color 0.3s ease; -webkit-tap-highlight-color: transparent; }
+        
+        .google-blue { color: #4285F4; }
+        .google-red { color: #EA4335; }
+        .google-yellow { color: #FBBC05; }
+        .google-green { color: #34A853; }
+        
+        .search-box-shadow { box-shadow: 0 1px 6px rgba(32,33,36,.28); }
+        .timer-bar { transition: width 0.1s linear; }
+
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .slide-entry { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .keyword-pop { animation: popScale 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popScale {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        input[type="range"] { accent-color: #4285F4; }
+
+        .spinner {
+            border: 3px solid rgba(0,0,0,.1);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border-left-color: #4285F4;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .modal-overlay {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Responsive adjustments for prompt text */
+        .prompt-text {
+            font-size: clamp(1.25rem, 5vw, 2.25rem);
+            line-height: 1.2;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col items-center p-4">
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 search-box-shadow slide-entry max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800">How to Play</h2>
+                <button onclick="toggleHelp()" class="text-gray-400 hover:text-gray-600 p-2"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-600 leading-relaxed">
+                <section>
+                    <h3 class="font-bold text-blue-600 uppercase mb-1">Rapid Fire</h3>
+                    <p>A sentence starter appears. You must finish it <strong>immediately</strong> without pausing. Trust your first instinct.</p>
+                </section>
+                <section>
+                    <h3 class="font-bold text-green-600 uppercase mb-1">Rest & Recover</h3>
+                    <p>Topic -> Breath -> Speak. Practice taking <strong>natural pauses</strong> to regroup whenever you feel lost.</p>
+                </section>
+                <section>
+                    <h3 class="font-bold text-purple-600 uppercase mb-1">Triple Step</h3>
+                    <p>Speak about a theme while <strong>integrating</strong> random words that pop up mid-speech.</p>
+                </section>
+                <section>
+                    <h3 class="font-bold text-red-600 uppercase mb-1">Blind Slideshow</h3>
+                    <p>Improvise a full presentation based on a title and 5 random slide prompts. You are the expert!</p>
+                </section>
+            </div>
+            
+            <button onclick="toggleHelp()" class="w-full mt-8 py-4 bg-gray-100 font-bold rounded-2xl text-gray-700 hover:bg-gray-200 transition-all">Got it!</button>
+        </div>
+    </div>
+
+    <!-- Mastery Tips Modal -->
+    <div id="tips-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 search-box-shadow slide-entry max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Mastery Tips</h2>
+                <button onclick="toggleTips()" class="text-gray-400 hover:text-gray-600 p-2"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <div class="space-y-4 sm:space-y-6 text-sm text-gray-600 leading-relaxed">
+                <div class="p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                    <h3 class="font-bold text-blue-700 mb-1"><i class="fa-solid fa-brain mr-2"></i>Bypass the Critic</h3>
+                    <p>Stop trying to be perfect. Your personality shines most when you stop filtering your thoughts.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <section class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-eye mr-2"></i>Eye Contact</h4>
+                        <p class="text-xs">Look at the lens, not the screen. Don't look away when searching for words.</p>
+                    </section>
+                    <section class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-video mr-2"></i>Record Sessions</h4>
+                        <p class="text-xs">Record yourself. Getting used to the "red light" is half the battle.</p>
+                    </section>
+                    <section class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-calendar mr-2"></i>24-Hour Rule</h4>
+                        <p class="text-xs">Watch your practice tomorrow. You'll realize you were better than you felt.</p>
+                    </section>
+                    <section class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-forward mr-2"></i>Plow Through</h4>
+                        <p class="text-xs">If you stumble, keep going. Recovering is more important than being error-free.</p>
+                    </section>
+                </div>
+            </div>
+            
+            <button onclick="toggleTips()" class="w-full mt-6 py-4 bg-blue-600 font-bold rounded-2xl text-white hover:bg-blue-700 transition-all shadow-md">Start Practicing</button>
+        </div>
+    </div>
+
+    <!-- Navigation Header -->
+    <nav class="w-full max-w-4xl flex flex-col sm:flex-row justify-between items-center py-4 sm:py-6 gap-4">
+        <div class="cursor-pointer" onclick="showMenu()">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+                <span class="google-blue">A</span><span class="google-red">I</span>
+                <span class="google-blue">S</span><span class="google-red">p</span><span class="google-yellow">e</span><span class="google-blue">a</span><span class="google-green">k</span>
+            </h1>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <button onclick="toggleHelp()" class="text-xs sm:text-sm font-bold text-gray-400 hover:text-blue-500 transition-colors uppercase tracking-wider">
+                How to Play
+            </button>
+            <button onclick="toggleTips()" class="text-xs sm:text-sm font-bold text-gray-400 hover:text-blue-500 transition-colors uppercase tracking-wider">
+                Mastery Tips
+            </button>
+            <div id="stats-wrapper" class="hidden sm:flex items-center gap-4 text-xs sm:text-sm font-medium text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-100">
+                <span id="reps-counter">Reps: 0</span>
+                <button onclick="showMenu()" class="text-blue-600 hover:underline">Reset</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Game Area -->
+    <main class="w-full max-w-2xl flex-grow flex flex-col items-center justify-center py-4">
+        
+        <!-- Main Menu -->
+        <div id="menu-screen" class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full px-2">
+            <div onclick="showConfig('rapid')" class="bg-white p-6 rounded-3xl border border-gray-100 search-box-shadow cursor-pointer hover:border-blue-400 transition-all group flex flex-col">
+                <i class="fa-solid fa-bolt text-blue-500 text-2xl mb-4"></i>
+                <h3 class="text-lg font-bold mb-1">AI Rapid Fire</h3>
+                <p class="text-gray-500 text-sm">Finish the sentence immediately.</p>
+            </div>
+            <div onclick="showConfig('rest')" class="bg-white p-6 rounded-3xl border border-gray-100 search-box-shadow cursor-pointer hover:border-green-400 transition-all group flex flex-col">
+                <i class="fa-solid fa-wind text-green-500 text-2xl mb-4"></i>
+                <h3 class="text-lg font-bold mb-1">Rest & Recover</h3>
+                <p class="text-gray-500 text-sm">Practice intentional pausing.</p>
+            </div>
+            <div onclick="showConfig('triple')" class="bg-white p-6 rounded-3xl border border-gray-100 search-box-shadow cursor-pointer hover:border-purple-400 transition-all group flex flex-col">
+                <i class="fa-solid fa-layer-group text-purple-500 text-2xl mb-4"></i>
+                <h3 class="text-lg font-bold mb-1">Triple Step</h3>
+                <p class="text-gray-500 text-sm">Integrate random AI keywords.</p>
+            </div>
+            <div onclick="showConfig('slides')" class="bg-white p-6 rounded-3xl border border-gray-100 search-box-shadow cursor-pointer hover:border-red-400 transition-all group flex flex-col">
+                <i class="fa-solid fa-person-chalkboard text-red-500 text-2xl mb-4"></i>
+                <h3 class="text-lg font-bold mb-1">Blind Slideshow</h3>
+                <p class="text-gray-500 text-sm">Improvise a presentation.</p>
+            </div>
+        </div>
+
+        <!-- Configuration Screen -->
+        <div id="config-screen" class="hidden w-full bg-white rounded-[2rem] border border-gray-200 search-box-shadow p-6 sm:p-10 text-center slide-entry mx-2">
+            <h2 id="config-title" class="text-xl sm:text-2xl font-bold text-gray-800 mb-2">Adjust Training</h2>
+            <p id="config-desc" class="text-gray-500 mb-8 text-xs sm:text-sm">Customize your practice settings below.</p>
+            
+            <div id="config-options" class="space-y-6 text-left max-w-sm mx-auto mb-10">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Difficulty Level</label>
+                    <select id="param-difficulty" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-blue-400 appearance-none">
+                        <option value="easy">Easy (Simple & Conversational)</option>
+                        <option value="medium" selected>Medium (Creator Hooks & Opinions)</option>
+                        <option value="hard">Hard (Advanced Dilemmas)</option>
+                    </select>
+                </div>
+                <div id="mode-params" class="space-y-6"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                <button onclick="showMenu()" class="w-full sm:w-auto px-8 py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold hover:bg-gray-200 transition-all">Back</button>
+                <button id="start-btn" onclick="applyConfigAndStart()" class="w-full sm:w-auto px-10 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold transition-all shadow-lg flex items-center justify-center gap-3">
+                    <span id="btn-text">Start AI Session</span>
+                    <div id="btn-spinner" class="spinner border-white hidden"></div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Game Container -->
+        <div id="active-game-screen" class="hidden w-full bg-white rounded-[2rem] border border-gray-200 search-box-shadow p-6 sm:p-12 text-center relative overflow-hidden min-h-[350px] sm:min-h-[420px] flex flex-col justify-center mx-2">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gray-100">
+                <div id="timer-progress" class="h-full bg-blue-500 timer-bar w-0"></div>
+            </div>
+            <div id="game-content" class="flex-grow flex items-center justify-center py-4"></div>
+            <div id="game-footer" class="mt-4 pt-6 border-t border-gray-100 flex flex-col items-center gap-4">
+                <div id="instruction-hint" class="text-gray-400 text-[10px] sm:text-xs italic tracking-wide"></div>
+                <button id="main-action-btn" class="w-full sm:w-auto px-12 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold transition-all shadow-lg text-sm sm:text-base"></button>
+            </div>
+        </div>
+    </main>
+
+    <!-- History Log -->
+    <div id="history-section" class="mt-4 w-full max-w-2xl hidden text-center px-2 pb-8">
+        <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Session Log</h4>
+        <div id="history-list" class="space-y-2 max-h-32 overflow-y-auto pr-2 text-xs text-left scrollbar-hide"></div>
+    </div>
+
+    <script>
+        // STEP 1: ADD YOUR API KEY HERE
+        const apiKey = "AIzaSyCaEvA6iTA1_QTiecjwLOZzwOaK6vCX0Wc"; 
+        
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+
+        var menuScreen, configScreen, configOptions, activeScreen, gameContent, mainActionBtn, hint, progress, repsCounter, historySection, historyList, modeParams, helpModal, tipsModal, statsWrapper;
+
+        let currentMode = '';
+        let timer = null;
+        let timeLeft = 0;
+        let totalTime = 0;
+        let reps = 0;
+        let slideIndex = 0;
+        let sessionSettings = {};
+        let aiData = {
+            starters: [],
+            topics: [],
+            keywords: [],
+            presentation: { title: "", slides: [] }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            menuScreen = document.getElementById('menu-screen');
+            configScreen = document.getElementById('config-screen');
+            configOptions = document.getElementById('config-options');
+            activeScreen = document.getElementById('active-game-screen');
+            gameContent = document.getElementById('game-content');
+            mainActionBtn = document.getElementById('main-action-btn');
+            hint = document.getElementById('instruction-hint');
+            progress = document.getElementById('timer-progress');
+            repsCounter = document.getElementById('reps-counter');
+            historySection = document.getElementById('history-section');
+            historyList = document.getElementById('history-list');
+            modeParams = document.getElementById('mode-params');
+            helpModal = document.getElementById('help-modal');
+            tipsModal = document.getElementById('tips-modal');
+            statsWrapper = document.getElementById('stats-wrapper');
+        });
+
+        function toggleHelp() {
+            if (helpModal) helpModal.classList.toggle('hidden');
+        }
+
+        function toggleTips() {
+            if (tipsModal) tipsModal.classList.toggle('hidden');
+        }
+
+        async function callGemini(systemPrompt, userPrompt, schema) {
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: schema
+                }
+            };
+
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(`${API_URL}?key=${apiKey}`, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error("API Failure");
+                    const result = await response.json();
+                    return JSON.parse(result.candidates[0].content.parts[0].text);
+                } catch (err) {
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+            }
+            throw new Error("Could not reach AI.");
+        }
+
+        function showMenu() {
+            stopTimer();
+            if (menuScreen) menuScreen.classList.remove('hidden');
+            if (configScreen) configScreen.classList.add('hidden');
+            if (activeScreen) activeScreen.classList.add('hidden');
+            if (historySection) historySection.classList.add('hidden');
+            if (statsWrapper) statsWrapper.classList.add('hidden');
+            document.body.className = "bg-gray-50 p-4 min-h-screen flex flex-col items-center";
+        }
+
+        function showConfig(mode) {
+            currentMode = mode;
+            if (menuScreen) menuScreen.classList.add('hidden');
+            if (configScreen) configScreen.classList.remove('hidden');
+            
+            let configHtml = "";
+            const title = document.getElementById('config-title');
+            const desc = document.getElementById('config-desc');
+
+            if (mode === 'rapid') {
+                title.innerText = "Rapid Fire";
+                desc.innerText = "Goal: Finish the sentence immediately.";
+                configHtml = `
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Response Time</label>
+                        <input type="range" id="param-time" min="1" max="10" value="5" class="w-full h-2 bg-gray-200 rounded-lg cursor-pointer appearance-none">
+                        <div class="flex justify-between text-[10px] font-bold text-blue-500 mt-2"><span>1s</span><span id="val-time">5s</span><span>10s</span></div>
+                    </div>
+                `;
+            } else if (mode === 'rest') {
+                title.innerText = "Rest & Recover";
+                desc.innerText = "Goal: Intentional pausing after breath.";
+                configHtml = `
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Speech Duration</label>
+                        <select id="param-speech" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm outline-none appearance-none">
+                            <option value="30000">30 Seconds</option>
+                            <option value="60000">60 Seconds</option>
+                        </select>
+                    </div>
+                `;
+            } else if (mode === 'triple') {
+                title.innerText = "Triple Step";
+                desc.innerText = "Goal: Weave words into your speech.";
+                configHtml = `
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Keyword Category</label>
+                        <select id="param-logic" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm outline-none appearance-none">
+                            <option value="related">Related to Niche</option>
+                            <option value="random">Random & Abstract</option>
+                        </select>
+                    </div>
+                `;
+            } else if (mode === 'slides') {
+                title.innerText = "Blind Slideshow";
+                desc.innerText = "Goal: Improvise a deck of unknown slides.";
+                configHtml = `
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Slide Count</label>
+                        <input type="number" id="param-count" value="5" min="1" max="10" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm">
+                    </div>
+                `;
+            }
+
+            if (modeParams) modeParams.innerHTML = configHtml;
+            const paramTime = document.getElementById('param-time');
+            if (paramTime) {
+                paramTime.oninput = function() { document.getElementById('val-time').innerText = this.value + "s"; };
+            }
+        }
+
+        async function applyConfigAndStart() {
+            const btn = document.getElementById('start-btn');
+            const btnText = document.getElementById('btn-text');
+            const spinner = document.getElementById('btn-spinner');
+            const difficulty = document.getElementById('param-difficulty').value;
+
+            btn.disabled = true;
+            btnText.innerText = "AI Generating...";
+            spinner.classList.remove('hidden');
+
+            const coachingPersona = `You are a warm, encouraging public speaking coach. You are generating content for a beginner. 
+            The goal is for them to FEEL COMFORTABLE and SPEAK IMMEDIATELY without overthinking.
+            The focus is public speaking, on-camera presence, and digital content creation.`;
+
+            const difficultyContext = {
+                easy: `Style: EXTREMELY SIMPLE, observational, and conversational. Similar to 'Last week I went on holiday and...' or 'Blueberries are...'. Starters should be very easy to finish.`,
+                medium: `Style: Informative and opinionated. Starters should sound like 'hooks' for a video or a professional speech opener.`,
+                hard: `Style: High-stakes and complex. Use controversial industry takes and challenging dilemmas.`
+            }[difficulty];
+
+            try {
+                if (currentMode === 'rapid') {
+                    const paramTime = document.getElementById('param-time');
+                    sessionSettings.time = parseInt(paramTime ? paramTime.value : 5) * 1000;
+                    const res = await callGemini(
+                        `${coachingPersona} Generate 20 random sentence starters. Difficulty: ${difficulty}. ${difficultyContext} End each with '...'`,
+                        "Give me 20 starters.",
+                        { type: "OBJECT", properties: { prompts: { type: "ARRAY", items: { type: "string" } } } }
+                    );
+                    aiData.starters = res.prompts;
+                } else if (currentMode === 'rest') {
+                    const paramSpeech = document.getElementById('param-speech');
+                    sessionSettings.speechTime = parseInt(paramSpeech ? paramSpeech.value : 30000);
+                    const res = await callGemini(
+                        `${coachingPersona} Generate 10 simple speech topics. Difficulty: ${difficulty}. ${difficultyContext}`,
+                        "Give me 10 topics.",
+                        { type: "OBJECT", properties: { topics: { type: "ARRAY", items: { type: "string" } } } }
+                    );
+                    aiData.topics = res.topics;
+                } else if (currentMode === 'triple') {
+                    const paramLogic = document.getElementById('param-logic');
+                    const logic = paramLogic ? paramLogic.value : 'related';
+                    sessionSettings.freq = 10000;
+                    sessionSettings.total = 60000;
+                    const res = await callGemini(
+                        `${coachingPersona} Generate 1 theme and 10 keywords. Difficulty: ${difficulty}. ${difficultyContext} Keywords should be ${logic === 'random' ? 'silly, common objects' : 'niche-related terms'}.`,
+                        "Generate topic and keywords.",
+                        { type: "OBJECT", properties: { topic: { type: "string" }, keywords: { type: "ARRAY", items: { type: "string" } } } }
+                    );
+                    aiData.topics = [res.topic];
+                    aiData.keywords = res.keywords;
+                } else if (currentMode === 'slides') {
+                    const paramCount = document.getElementById('param-count');
+                    sessionSettings.count = parseInt(paramCount ? paramCount.value : 5);
+                    sessionSettings.slideTime = 12000;
+                    const res = await callGemini(
+                        `${coachingPersona} Generate a presentation title and ${sessionSettings.count} simple slide prompts. Difficulty: ${difficulty}. ${difficultyContext}`,
+                        "Generate presentation.",
+                        { type: "OBJECT", properties: { title: { type: "string" }, slides: { type: "ARRAY", items: { type: "string" } } } }
+                    );
+                    aiData.presentation = { title: res.title, slides: res.slides };
+                }
+
+                if (configScreen) configScreen.classList.add('hidden');
+                if (activeScreen) activeScreen.classList.remove('hidden');
+                if (historySection) historySection.classList.remove('hidden');
+                if (statsWrapper) statsWrapper.classList.remove('hidden');
+                initActiveGame();
+
+            } catch (err) {
+                alert("AI connection error. Please try again.");
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btnText.innerText = "Start AI Session";
+                spinner.classList.add('hidden');
+            }
+        }
+
+        function initActiveGame() {
+            if (currentMode === 'rapid') {
+                document.body.className = "bg-blue-50 p-4 min-h-screen flex flex-col items-center";
+                setupRapid();
+            } else if (currentMode === 'rest') {
+                document.body.className = "bg-green-50 p-4 min-h-screen flex flex-col items-center";
+                setupRest();
+            } else if (currentMode === 'triple') {
+                document.body.className = "bg-purple-50 p-4 min-h-screen flex flex-col items-center";
+                setupTriple();
+            } else if (currentMode === 'slides') {
+                document.body.className = "bg-red-50 p-4 min-h-screen flex flex-col items-center";
+                setupSlides();
+            }
+        }
+
+        function setupRapid() {
+            hint.innerText = "FINISH THE SENTENCE IMMEDIATELY.";
+            mainActionBtn.innerText = "Begin Drill";
+            mainActionBtn.onclick = startRapid;
+            gameContent.innerHTML = `<h2 class="prompt-text font-bold text-gray-400">Trust your gut!</h2>`;
+        }
+
+        function startRapid() {
+            if (aiData.starters.length === 0) {
+                gameContent.innerHTML = `<h2 class="text-lg sm:text-xl text-gray-500 font-bold">Session Complete!</h2>`;
+                mainActionBtn.innerText = "Choose New Game";
+                mainActionBtn.onclick = showMenu;
+                return;
+            }
+            const prompt = aiData.starters.pop();
+            gameContent.innerHTML = `<h2 class="prompt-text font-bold text-gray-800">${prompt}</h2>`;
+            mainActionBtn.innerText = "Next (Space)";
+            logHistory(prompt);
+            startTimer(sessionSettings.time, () => {
+                activeScreen.classList.add('shake');
+                setTimeout(() => activeScreen.classList.remove('shake'), 400);
+            });
+        }
+
+        function setupRest() {
+            hint.innerText = "TOPIC -> BREATH -> SPEAK.";
+            mainActionBtn.innerText = "Get Topic";
+            mainActionBtn.onclick = () => {
+                const topic = aiData.topics.pop() || "Creative Mornings";
+                gameContent.innerHTML = `
+                    <div class="space-y-4 w-full">
+                        <p class="text-[10px] text-green-500 font-bold uppercase tracking-widest">Theme</p>
+                        <h2 class="prompt-text font-bold text-gray-800">${topic}</h2>
+                        <div class="bg-green-50 p-4 rounded-2xl text-green-800 font-medium animate-pulse text-sm">
+                            <i class="fa-solid fa-wind mr-2"></i> Take a slow breath...
+                        </div>
+                    </div>
+                `;
+                mainActionBtn.classList.add('opacity-50', 'pointer-events-none');
+                setTimeout(() => {
+                    mainActionBtn.classList.remove('opacity-50', 'pointer-events-none');
+                    mainActionBtn.innerText = `Start Speaking`;
+                    mainActionBtn.onclick = () => {
+                        startTimer(sessionSettings.speechTime, () => {
+                            gameContent.innerHTML = `<h2 class="prompt-text font-bold text-green-600">Great Pause!</h2>`;
+                            mainActionBtn.innerText = "Next Topic";
+                            mainActionBtn.onclick = setupRest;
+                        });
+                    };
+                }, 3000);
+            };
+            gameContent.innerHTML = `<h2 class="prompt-text font-bold text-gray-400">Speak Calmy</h2>`;
+        }
+
+        function setupTriple() {
+            hint.innerText = "WEAVE WORDS INTO YOUR STORY.";
+            mainActionBtn.innerText = "Start Session";
+            gameContent.innerHTML = `<h2 class="prompt-text font-bold text-gray-400">Integrate!</h2>`;
+            mainActionBtn.onclick = startTriple;
+        }
+
+        function startTriple() {
+            const topic = aiData.topics[0] || "My Creator Journey";
+            gameContent.innerHTML = `
+                <div class="space-y-4 w-full">
+                    <p class="text-[10px] text-purple-500 font-bold uppercase tracking-widest">Overall Theme</p>
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-6">${topic}</h2>
+                    <div id="keyword-area" class="min-h-[100px] sm:min-h-[140px] flex items-center justify-center bg-purple-50 rounded-[2rem] border border-purple-100 p-4">
+                        <p class="text-purple-400 italic text-sm">Waiting for words...</p>
+                    </div>
+                </div>
+            `;
+            
+            startTimer(sessionSettings.total);
+            const keywordArea = document.getElementById('keyword-area');
+            const kwPool = [...aiData.keywords];
+            const interval = setInterval(() => {
+                if (timeLeft <= 0 || kwPool.length === 0) {
+                    clearInterval(interval);
+                    return;
+                }
+                const kw = kwPool.pop();
+                keywordArea.innerHTML = `<h3 class="text-3xl sm:text-5xl font-black text-purple-600 keyword-pop">${kw}</h3>`;
+            }, sessionSettings.freq);
+
+            mainActionBtn.innerText = "Done";
+            mainActionBtn.onclick = () => { clearInterval(interval); setupTriple(); };
+        }
+
+        function setupSlides() {
+            hint.innerText = "YOU ARE THE EXPERT. IMPROVISE.";
+            mainActionBtn.innerText = "Begin Deck";
+            gameContent.innerHTML = `<h2 class="prompt-text font-bold text-gray-400">Slide Practice</h2>`;
+            mainActionBtn.onclick = startSlides;
+        }
+
+        function startSlides() {
+            const { title, slides } = aiData.presentation;
+            slideIndex = 1;
+            
+            const nextSlide = () => {
+                if (slideIndex > slides.length) {
+                    gameContent.innerHTML = `<h2 class="prompt-text font-bold text-red-600">Presentation Over!</h2>`;
+                    mainActionBtn.innerText = "Exit";
+                    mainActionBtn.onclick = showMenu;
+                    return;
+                }
+                
+                const prompt = slides[slideIndex-1];
+                gameContent.innerHTML = `
+                    <div class="space-y-4 w-full">
+                        <div class="mb-2">
+                            <p class="text-[8px] sm:text-[10px] text-red-400 font-bold uppercase tracking-widest">Deck Title</p>
+                            <h3 class="text-sm sm:text-base font-bold text-gray-700">${title}</h3>
+                        </div>
+                        <div class="border-2 border-gray-100 p-6 sm:p-10 rounded-[2rem] bg-white shadow-sm slide-entry relative overflow-hidden">
+                            <div class="absolute top-0 right-0 bg-red-500 text-white px-3 py-1 text-[8px] font-bold">SLIDE ${slideIndex}</div>
+                            <h2 class="text-lg sm:text-2xl font-black text-gray-800 leading-tight">${prompt}</h2>
+                        </div>
+                    </div>
+                `;
+                slideIndex++;
+                startTimer(sessionSettings.slideTime, nextSlide);
+            };
+            nextSlide();
+            mainActionBtn.innerText = "Next Slide (Space)";
+            mainActionBtn.onclick = nextSlide;
+        }
+
+        function startTimer(duration, callback) {
+            stopTimer();
+            totalTime = duration;
+            timeLeft = duration;
+            const step = 100;
+            timer = setInterval(() => {
+                timeLeft -= step;
+                const perc = (timeLeft / totalTime) * 100;
+                if (progress) progress.style.width = `${perc}%`;
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    if (callback) callback();
+                }
+            }, step);
+        }
+
+        function stopTimer() {
+            if (timer) clearInterval(timer);
+            if (progress) progress.style.width = "0%";
+        }
+
+        function logHistory(msg) {
+            reps++;
+            if (repsCounter) repsCounter.innerText = `Reps: ${reps}`;
+            const entry = document.createElement('div');
+            entry.className = "p-2 bg-white border border-gray-100 rounded-xl text-gray-600 slide-entry";
+            entry.innerText = msg;
+            if (historyList) historyList.prepend(entry);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && activeScreen && !activeScreen.classList.contains('hidden')) {
+                e.preventDefault();
+                if (mainActionBtn) mainActionBtn.click();
+            }
+            if (e.code === 'Escape') showMenu();
+        });
+    </script>
+</body>
+</html>

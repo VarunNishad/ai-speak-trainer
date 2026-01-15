@@ -60,9 +60,55 @@
             font-size: clamp(1.25rem, 5vw, 2.25rem);
             line-height: 1.2;
         }
+
+        /* Dark Mode Styles */
+        .dark { background-color: #1a1a2e !important; color: #e4e4e7; }
+        .dark .bg-white { background-color: #16213e !important; }
+        .dark .bg-gray-50 { background-color: #1a1a2e !important; }
+        .dark .bg-gray-100 { background-color: #0f3460 !important; }
+        .dark .text-gray-800 { color: #f4f4f5 !important; }
+        .dark .text-gray-700 { color: #e4e4e7 !important; }
+        .dark .text-gray-600 { color: #d4d4d8 !important; }
+        .dark .text-gray-500 { color: #a1a1aa !important; }
+        .dark .text-gray-400 { color: #71717a !important; }
+        .dark .border-gray-100 { border-color: #0f3460 !important; }
+        .dark .border-gray-200 { border-color: #1e3a5f !important; }
+        .dark .bg-blue-50 { background-color: #1e3a5f !important; }
+        .dark .bg-green-50 { background-color: #1a3a2e !important; }
+        .dark .bg-purple-50 { background-color: #2e1a3a !important; }
+        .dark .bg-red-50 { background-color: #3a1a1a !important; }
+        .dark .search-box-shadow { box-shadow: 0 1px 6px rgba(0,0,0,.5); }
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col items-center p-4">
+
+    <!-- API Key Modal -->
+    <div id="api-key-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 search-box-shadow slide-entry">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800"><i class="fa-solid fa-key text-yellow-500 mr-2"></i>API Key Setup</h2>
+            </div>
+            
+            <div class="space-y-4 text-sm text-gray-600">
+                <p>Enter your <strong>Google Gemini API key</strong> to use AI features. Your key is stored locally and never sent to any server except Google.</p>
+                
+                <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100">
+                    <p class="text-xs"><i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-600 underline">Google AI Studio</a></p>
+                </div>
+                
+                <input type="password" id="api-key-input" placeholder="Paste your API key here..." 
+                    class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-blue-400">
+                
+                <label class="flex items-center gap-2 text-xs text-gray-500 cursor-pointer">
+                    <input type="checkbox" id="show-key-checkbox" class="rounded">
+                    Show API key
+                </label>
+            </div>
+            
+            <button onclick="saveApiKey()" class="w-full mt-6 py-4 bg-blue-600 font-bold rounded-2xl text-white hover:bg-blue-700 transition-all shadow-md">Save & Continue</button>
+            <p id="api-key-error" class="hidden text-red-500 text-xs text-center mt-3"></p>
+        </div>
+    </div>
 
     <!-- Help Modal -->
     <div id="help-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
@@ -148,6 +194,12 @@
             <button onclick="toggleTips()" class="text-xs sm:text-sm font-bold text-gray-400 hover:text-blue-500 transition-colors uppercase tracking-wider">
                 Mastery Tips
             </button>
+            <button onclick="toggleDarkMode()" id="dark-mode-btn" class="text-xs sm:text-sm font-bold text-gray-400 hover:text-blue-500 transition-colors" title="Toggle Dark Mode">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <button onclick="showApiKeyModal()" class="text-xs sm:text-sm font-bold text-gray-400 hover:text-yellow-500 transition-colors" title="API Key Settings">
+                <i class="fa-solid fa-key"></i>
+            </button>
             <div id="stats-wrapper" class="hidden sm:flex items-center gap-4 text-xs sm:text-sm font-medium text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-100">
                 <span id="reps-counter">Reps: 0</span>
                 <button onclick="showMenu()" class="text-blue-600 hover:underline">Reset</button>
@@ -179,6 +231,25 @@
                 <i class="fa-solid fa-person-chalkboard text-red-500 text-2xl mb-4"></i>
                 <h3 class="text-lg font-bold mb-1">Blind Slideshow</h3>
                 <p class="text-gray-500 text-sm">Improvise a presentation.</p>
+            </div>
+            
+            <!-- Lifetime Stats Card -->
+            <div id="lifetime-stats" class="sm:col-span-2 bg-gradient-to-r from-blue-500 to-purple-600 p-6 rounded-3xl text-white">
+                <h4 class="text-xs font-bold uppercase tracking-widest opacity-80 mb-3"><i class="fa-solid fa-chart-line mr-2"></i>Your Progress</h4>
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <p id="stat-total-reps" class="text-2xl sm:text-3xl font-black">0</p>
+                        <p class="text-[10px] uppercase opacity-80">Total Reps</p>
+                    </div>
+                    <div>
+                        <p id="stat-sessions" class="text-2xl sm:text-3xl font-black">0</p>
+                        <p class="text-[10px] uppercase opacity-80">Sessions</p>
+                    </div>
+                    <div>
+                        <p id="stat-streak" class="text-2xl sm:text-3xl font-black">0</p>
+                        <p class="text-[10px] uppercase opacity-80">Day Streak</p>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -228,12 +299,21 @@
     </div>
 
     <script>
-        // STEP 1: ADD YOUR API KEY HERE
-        const apiKey = "AIzaSyCaEvA6iTA1_QTiecjwLOZzwOaK6vCX0Wc"; 
+        // API Key Management - Stored securely in localStorage
+        let apiKey = localStorage.getItem('gemini_api_key') || '';
         
-        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+        // Using Gemini 3 Flash Preview model
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent";
 
-        var menuScreen, configScreen, configOptions, activeScreen, gameContent, mainActionBtn, hint, progress, repsCounter, historySection, historyList, modeParams, helpModal, tipsModal, statsWrapper;
+        // Progress Tracking
+        let userStats = JSON.parse(localStorage.getItem('ai_speak_stats')) || {
+            totalReps: 0,
+            sessions: 0,
+            lastDate: null,
+            streak: 0
+        };
+
+        var menuScreen, configScreen, configOptions, activeScreen, gameContent, mainActionBtn, hint, progress, repsCounter, historySection, historyList, modeParams, helpModal, tipsModal, statsWrapper, apiKeyModal;
 
         let currentMode = '';
         let timer = null;
@@ -265,7 +345,118 @@
             helpModal = document.getElementById('help-modal');
             tipsModal = document.getElementById('tips-modal');
             statsWrapper = document.getElementById('stats-wrapper');
+            apiKeyModal = document.getElementById('api-key-modal');
+            
+            // Initialize
+            initDarkMode();
+            updateStatsDisplay();
+            checkApiKey();
+            setupApiKeyToggle();
         });
+
+        // ===== API KEY MANAGEMENT =====
+        function checkApiKey() {
+            if (!apiKey) {
+                showApiKeyModal();
+            }
+        }
+
+        function showApiKeyModal() {
+            if (apiKeyModal) {
+                apiKeyModal.classList.remove('hidden');
+                const input = document.getElementById('api-key-input');
+                if (input && apiKey) input.value = apiKey;
+            }
+        }
+
+        function hideApiKeyModal() {
+            if (apiKeyModal) apiKeyModal.classList.add('hidden');
+        }
+
+        function setupApiKeyToggle() {
+            const checkbox = document.getElementById('show-key-checkbox');
+            const input = document.getElementById('api-key-input');
+            if (checkbox && input) {
+                checkbox.addEventListener('change', () => {
+                    input.type = checkbox.checked ? 'text' : 'password';
+                });
+            }
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('api-key-input');
+            const error = document.getElementById('api-key-error');
+            const key = input ? input.value.trim() : '';
+            
+            if (!key || key.length < 20) {
+                if (error) {
+                    error.textContent = 'Please enter a valid API key';
+                    error.classList.remove('hidden');
+                }
+                return;
+            }
+            
+            apiKey = key;
+            localStorage.setItem('gemini_api_key', key);
+            hideApiKeyModal();
+            if (error) error.classList.add('hidden');
+        }
+
+        // ===== DARK MODE =====
+        function initDarkMode() {
+            const isDark = localStorage.getItem('dark_mode') === 'true';
+            if (isDark) {
+                document.body.classList.add('dark');
+                updateDarkModeIcon(true);
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.body.classList.toggle('dark');
+            localStorage.setItem('dark_mode', isDark);
+            updateDarkModeIcon(isDark);
+        }
+
+        function updateDarkModeIcon(isDark) {
+            const btn = document.getElementById('dark-mode-btn');
+            if (btn) {
+                btn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+            }
+        }
+
+        // ===== PROGRESS TRACKING =====
+        function updateStatsDisplay() {
+            document.getElementById('stat-total-reps').textContent = userStats.totalReps;
+            document.getElementById('stat-sessions').textContent = userStats.sessions;
+            document.getElementById('stat-streak').textContent = userStats.streak;
+        }
+
+        function saveStats() {
+            localStorage.setItem('ai_speak_stats', JSON.stringify(userStats));
+            updateStatsDisplay();
+        }
+
+        function trackSessionStart() {
+            const today = new Date().toDateString();
+            if (userStats.lastDate !== today) {
+                // Check if streak continues (yesterday)
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (userStats.lastDate === yesterday.toDateString()) {
+                    userStats.streak++;
+                } else if (userStats.lastDate !== today) {
+                    userStats.streak = 1;
+                }
+                userStats.lastDate = today;
+            }
+            userStats.sessions++;
+            saveStats();
+        }
+
+        function trackRep() {
+            userStats.totalReps++;
+            saveStats();
+        }
 
         function toggleHelp() {
             if (helpModal) helpModal.classList.toggle('hidden');
@@ -276,26 +467,43 @@
         }
 
         async function callGemini(systemPrompt, userPrompt, schema) {
+            // Build prompt that requests JSON response
+            const fullPrompt = `${systemPrompt}\n\nIMPORTANT: Respond ONLY with valid JSON matching this structure: ${JSON.stringify(schema)}\n\nUser request: ${userPrompt}`;
+            
             const payload = {
-                contents: [{ parts: [{ text: userPrompt }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ parts: [{ text: fullPrompt }] }],
                 generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: schema
+                    temperature: 0.8,
+                    maxOutputTokens: 2048
                 }
             };
 
-            for (let i = 0; i < 5; i++) {
+            for (let i = 0; i < 3; i++) {
                 try {
+                    console.log('Calling Gemini API, attempt', i + 1);
                     const response = await fetch(`${API_URL}?key=${apiKey}`, {
                         method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     });
-                    if (!response.ok) throw new Error("API Failure");
+                    
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        console.error('API Error:', response.status, errorData);
+                        throw new Error(errorData.error?.message || `API Error: ${response.status}`);
+                    }
+                    
                     const result = await response.json();
-                    return JSON.parse(result.candidates[0].content.parts[0].text);
+                    console.log('API Response received');
+                    const text = result.candidates[0].content.parts[0].text;
+                    // Extract JSON from response (handle markdown code blocks)
+                    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/```\s*([\s\S]*?)\s*```/) || [null, text];
+                    const jsonStr = jsonMatch[1].trim();
+                    return JSON.parse(jsonStr);
                 } catch (err) {
-                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                    console.error('Attempt', i + 1, 'failed:', err.message);
+                    if (i === 2) throw err;
+                    await new Promise(r => setTimeout(r, 1000));
                 }
             }
             throw new Error("Could not reach AI.");
@@ -439,11 +647,12 @@
                 if (activeScreen) activeScreen.classList.remove('hidden');
                 if (historySection) historySection.classList.remove('hidden');
                 if (statsWrapper) statsWrapper.classList.remove('hidden');
+                trackSessionStart();
                 initActiveGame();
 
             } catch (err) {
-                alert("AI connection error. Please try again.");
-                console.error(err);
+                alert("AI Error: " + err.message + "\n\nPlease check your API key and try again.");
+                console.error('Full error:', err);
             } finally {
                 btn.disabled = false;
                 btnText.innerText = "Start AI Session";
@@ -619,6 +828,7 @@
 
         function logHistory(msg) {
             reps++;
+            trackRep();
             if (repsCounter) repsCounter.innerText = `Reps: ${reps}`;
             const entry = document.createElement('div');
             entry.className = "p-2 bg-white border border-gray-100 rounded-xl text-gray-600 slide-entry";
